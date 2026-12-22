@@ -52,8 +52,8 @@ export const byTime = (a, b) => {
   if (!!a.allDay !== !!b.allDay && da.toDateString() === db.toDateString()) return a.allDay ? 1 : -1;
   return da - db;
 };
-// 마감이 아닌 기타 일정 (휴강 · 약속 등). 기타의 '할 일'은 마감이 있어서 제외
-export const isEvent = t => t.kind === 'etc' && t.etcType !== 'todo';
+// 마감이 아닌 기타 일정 (휴강 · 약속 등). 기타의 '할 일'은 마감이 있어서 제외하되, 끝나는 시각을 정한 할 일(예: 13:30~16:30)은 시간대가 있는 일정으로 본다
+export const isEvent = t => t.kind === 'etc' && (t.etcType !== 'todo' || !!t.endAt);
 // 일정이 끝났는지 (끝나는 시각이 있으면 그때, 없으면 시작 시각 기준. 종일은 그날 끝)
 export const eventOver = (t, now = new Date()) => now >= new Date(t.endAt || t.due);
 
