@@ -2394,8 +2394,12 @@ initStudy({ toast, openTask: t => openPanel(t), onTimer, onFriendsPage: () => re
 renderAll();
 if (state.code) { pull(); loadLms(); loadColors(); if (storage.get(FB_ADMIN_LOCAL) === '1') loadFeedbackAdmin(); }
 openTaskFromHash();
-if (hashView === 'friends' && state.code) setView('friends');
-if (/^set(=\w+)?$/.test(hashView) && state.code) setView(hashView);
+// 친구 · 설정 화면 주소(#friends, #set…)는 새로고침했을 때만 그 자리를 다시 연다.
+// 앱을 새로 열 때는(홈 화면 앱, 최근 앱에서 복원 등) 예전에 열어 둔 화면이 아니라 목록 · 캘린더가 뜨게 주소를 정리한다
+const screenHash = hashView === 'friends' || /^set(=\w+)?$/.test(hashView);
+const reloaded = performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload';
+if (screenHash && state.code && reloaded) setView(hashView);
+else if (screenHash) history.replaceState(null, '', `#${curHash()}`);
 finishAuthReturn();                // 로그인에서 돌아온 경우(?code=…)
 
 setInterval(() => {
@@ -2403,7 +2407,17 @@ setInterval(() => {
   if ($('#panel').hidden) { pull(); loadColors(); }
   renderNext();                     // 남은 시간 갱신
 }, SYNC_INTERVAL);
+let hiddenAt = 0;
+const AWAY_RESET_MS = 10 * 60 * 1000;     // 이만큼 떠나 있다 돌아오면 열어 둔 창 · 화면을 닫고 목록 · 캘린더로
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  // 한참 뒤에 돌아왔으면 열려 있던 과제 창 · 설정 · 친구 화면을 닫고 원래 보던 목록 · 캘린더로
+  if (state.code && hiddenAt && Date.now() - hiddenAt >= AWAY_RESET_MS) {
+    closePicker(false);
+    if (!$('#panel').hidden) closePanel();
+    if (ui.screen) closeSettings();
+  }
+  hiddenAt = 0;
   // 돌아올 때 과제와 함께 과목 색 · 줄임말 · 기타 종류도 새로 (다른 기기에서 바꾼 것)
   if (!document.hidden && state.code) { pull(); loadLms(); loadColors(); if (isStudying()) loadStudy(); }
 });
