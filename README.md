@@ -66,7 +66,7 @@
 **캘린더로 보내기**
 - 설정 → 알림 → 내 캘린더에서 구독 주소를 만들면 구글 · 아이폰 캘린더에 과제와 시험이 떠요 (`calendar-feed` Edge Function, 읽기 전용 열쇠, 새로 만들면 이전 주소는 막힘). 종일 일정은 날짜만, 끝나는 시각이 있는 기타 일정은 시작~끝으로 나와요.
 - 만든 구독 주소는 다른 기기에서도 "주소 보기"로 다시 볼 수 있어요 (열쇠 원문을 Vault에 암호화해 두고 보드 코드로 읽음. 이 기능 전에 만든 주소는 원문이 없어 못 보고, 새로 만들면 그때부터 볼 수 있어요). "새로 만들기"는 이전 주소를 막을 때만 쓰세요: 구독 중인 곳이 끊겨요
-- 설정 → AI 연결 → "주소로 연결 (피클 등)": 커스텀 커넥터(MCP)를 못 쓰는 AI 앱에 일정 읽기만 맡길 때 쓰는 읽기 전용 주소예요. 캘린더 구독 주소와 열쇠가 따로라서 어느 쪽을 새로 만들어도 다른 쪽은 끊기지 않고, "연결 끊기"로 이 주소만 막을 수 있어요. 같은 `calendar-feed`를 열어서 읽는 내용은 구독과 같아요. 보드 코드는 AI 앱에 주지 마세요
+- 설정 → AI 연결 → "주소로 연결 (피클 등)": 커스텀 커넥터(MCP)를 못 쓰는 AI 앱이 **일정을 읽고 · 추가 · 수정 · 삭제**하는 주소예요 (`ai-tasks` Edge Function). "사용법 복사"를 AI 앱에 붙여 넣으면 쓰는 방법이 전달돼요. 캘린더 구독 주소와 열쇠가 따로라서 어느 쪽을 새로 만들어도 다른 쪽은 끊기지 않고, "연결 끊기"로 이 주소만 막을 수 있어요. 지우기는 직접 만든 일정만 되고(스마트캠퍼스 일정은 앱에서), 일정은 보드당 500개까지예요. 주소는 비밀번호처럼 다루고 보드 코드는 AI 앱에 주지 마세요. MCP 연결은 그대로 읽기 전용이에요
 
 **반복**
 - 새 일정을 만들 때 "매주 · 4번 / 8번 / 학기 끝까지"로 한 번에 만들 수 있어요.
@@ -180,6 +180,7 @@ supabase/migrations/    DB 스키마와 함수
 supabase/functions/canvas-sync/   스마트캠퍼스 피드 동기화
 supabase/functions/push-notify/   마감 알림 · 한 번짜리 알림 발송 (10분마다)
 supabase/functions/calendar-feed/ 캘린더 구독용 .ics
+supabase/functions/ai-tasks/      AI 앱용 일정 읽기 · 쓰기 주소 (GET 보기, POST 추가 · 수정 · 삭제)
 ```
 
 ## 구조
@@ -305,6 +306,7 @@ Supabase 보안 어드바이저는 "로그인 없이 실행 가능한 SECURITY D
 | `dday_timer_key` / `dday_timer_key_status` | `p_code` | `text` / `boolean` | 노션 타이머 열쇠(쓰기) 새로 만들기(이전 열쇠는 막힘) · 있는지 |
 | `dday_svc_timer` / `dday_svc_timer_set` / `dday_svc_study_add` | `p_key`, … | `jsonb` | 타이머 열쇠로 타이머 상태 읽기 · 저장 · 공부 기록 하나 올리기 (앱의 `dday_timer*`, `dday_study_add`와 같은 규칙, 이미 있는 기록은 덮지 않음) |
 | `dday_svc_study_day` | `p_key`, `p_day` | `jsonb` | 위젯 열쇠(읽기)로 하루치 공부 기록 · 합계 · 목표 (노션 임베드 `view=record`, 오늘부터 400일 전까지) |
+| `dday_svc_ai_list` / `dday_svc_ai_upsert` / `dday_svc_ai_delete` | `p_key`, `p_task`, `p_create`, `p_id` | `jsonb` / `text` | AI 앱용 열쇠로 일정 읽기 · 추가 · 수정(보낸 항목만) · 삭제(직접 만든 것만). `ai-tasks` Edge Function(service_role) 전용 |
 | `dday_feedback` | `p_code`, `p_kind`, `p_message`, `p_contact`, `p_ua` | 없음 | 피드백 보내기 (보드마다 30초에 한 번, 하루 20개) |
 | `dday_feedback_list` / `dday_feedback_read` | `p_code` | `jsonb` / 없음 | 받은 피드백 목록 · 읽음 처리 (`boards.is_admin`인 보드만) |
 

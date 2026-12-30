@@ -284,30 +284,31 @@
         <div class="sec-head"><h4>주소로 연결 (피클 등)</h4></div>
         <div class="set-card">
           <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></span>
-            <div class="set-text"><b>읽기 전용 주소</b><span class="set-sub" id="aiFeedSub">피클 같은 AI 앱에 일정 읽기만 맡겨요</span></div>
+            <div class="set-text"><b>AI 앱용 주소</b><span class="set-sub" id="aiFeedSub">일정 읽기 · 쓰기</span></div>
             <div class="set-actions">
               <button class="btn sm" id="btnAiShow" hidden>주소 보기</button>
               <button class="btn sm" id="btnAiKey">주소 만들기</button>
             </div>
           </div>
           <div class="set-row stack" id="aiFeedBox" hidden>
-            <div class="cal-url-head"><b>AI 앱용 주소</b><span>설정에서 언제든 다시 볼 수 있어요</span></div>
-            <input type="text" id="aiFeedUrl" class="cal-url" readonly aria-label="AI 앱용 읽기 주소" spellcheck="false" autocomplete="off">
-            <div class="cal-actions two">
-              <button class="btn sm primary" id="btnAiCopy">복사</button>
+            <div class="cal-url-head"><b>AI 앱용 주소</b><span>다시 볼 수 있어요</span></div>
+            <input type="text" id="aiFeedUrl" class="cal-url" readonly aria-label="AI 앱용 주소" spellcheck="false" autocomplete="off">
+            <div class="cal-actions">
+              <button class="btn sm primary" id="btnAiCopy">주소 복사</button>
+              <button class="btn sm" id="btnAiGuide">사용법 복사</button>
               <button class="btn sm" id="btnAiRevoke">연결 끊기</button>
             </div>
-            <p class="cal-note">AI 앱에 이 주소를 알려 주고 "읽기 전용 일정 주소"라고 말해 주세요. 앱에 보안 카드 같은 비밀 저장 기능이 있으면 거기에 넣어 달라고 하세요. 이 주소를 아는 사람은 내 일정을 볼 수 있어요(보기만 가능). 보드 코드는 주지 마세요. 캘린더 구독 주소와 따로라서, 어느 쪽을 새로 만들어도 다른 쪽은 끊기지 않아요.</p>
+            <p class="cal-note">AI 앱에 "사용법"을 붙여 넣으면 일정을 읽고 추가 · 수정 · 삭제해요. 주소는 비밀번호예요. 보드 코드는 주지 마세요.</p>
           </div>
           <p class="msg pad" id="aiFeedMsg" role="status"></p>
         </div>
         <div class="sec-head"><h4>안내</h4></div>
         <div class="set-card">
           <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v4.5M10 6.5v.5"/></svg></span>
-            <div class="set-text"><b>읽기 전용</b><span class="set-sub">제목 · 과목 · 날짜 · 시각만 읽어요. 고치거나 지우지 못해요.</span></div>
+            <div class="set-text"><b>MCP 연결</b><span class="set-sub">MCP 연결은 일정을 읽기만 해요</span></div>
           </div>
           <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 3.5h-3v13h3M12 6.5l3.5 3.5L12 13.5M15.5 10h-8"/></svg></span>
-            <div class="set-text"><b>연결 해제</b><span class="set-sub">보드 코드로 연결된 AI 앱을 모두 끊어요.</span></div>
+            <div class="set-text"><b>연결 해제</b><span class="set-sub">연결된 앱을 모두 끊어요</span></div>
             <div class="set-actions"><a class="btn sm" href="/api/mcp-oauth/revoke" target="_blank" rel="noopener">열기</a></div>
           </div>
         </div>
@@ -353,7 +354,7 @@
           <details class="set-more" id="feedMore">
             <summary><span class="sum-text"><b>토큰 없이 연결하기</b><span class="set-sub">캘린더 피드 · 북마클릿</span></span></summary>
             <div class="set-row stack">
-              <div class="set-text"><b>캘린더 피드</b><span class="set-sub">최근 30일 과제만, 제출 정보 없이 가져와요</span></div>
+              <div class="set-text"><b>캘린더 피드</b><span class="set-sub">최근 30일 과제만 가져와요</span></div>
               <div class="inline-form">
                 <input type="text" id="feedUrl" placeholder="…/feeds/calendars/user_….ics" autocomplete="off" spellcheck="false">
                 <button class="btn" id="btnFeedSave">연동</button>
@@ -364,7 +365,7 @@
               </div>
             </div>
             <div class="set-row stack" id="bookmarkletSection">
-              <div class="set-text"><b>북마클릿</b><span class="set-sub">북마크바에 끌어다 놓고 스마트캠퍼스에서 누르면 학기 전체를 한 번 가져와요</span></div>
+              <div class="set-text"><b>북마클릿</b><span class="set-sub">스마트캠퍼스에서 눌러 학기 전체를 가져와요</span></div>
               <div class="row-actions start">
                 <a class="btn sm bookmarklet" id="bookmarklet" href="#" draggable="true" title="북마크바로 끌어다 놓으세요">D-day로 가져오기</a>
                 <label class="btn sm ghost">플래너 파일 올리기<input type="file" id="canvasFile" hidden></label>
@@ -376,7 +377,7 @@
           <details class="set-more" id="originMore">
             <summary><span class="sum-text"><b>다른 학교 (Canvas)</b><span class="set-sub" id="originSum">canvas.ssu.ac.kr</span></span></summary>
             <div class="set-row stack">
-              <div class="set-text"><b>학교 LMS 주소</b><span class="set-sub" id="originSub">Canvas를 쓰는 학교라면 그 학교 주소로 바꿔요</span></div>
+              <div class="set-text"><b>학교 LMS 주소</b><span class="set-sub" id="originSub">Canvas 학교는 그 주소로 바꿔요</span></div>
               <div class="inline-form">
                 <input type="text" id="originInput" placeholder="canvas.ssu.ac.kr" autocomplete="off" spellcheck="false" inputmode="url">
                 <button class="btn" id="btnOriginSave">저장</button>
