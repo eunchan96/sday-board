@@ -72,9 +72,16 @@ object Store {
     fun setTheme(ctx: Context, kind: String, v: String) =
         ctx.getSharedPreferences(PREFS, 0).edit().putString("theme_$kind", if (v in THEMES) v else "system").apply()
     val THEMES = listOf("system", "light", "dark")
-    /** 캘린더 위젯에서 고른 날 (yyyy-MM-dd, 없으면 빈 값) */
-    fun calSel(ctx: Context): String = ctx.getSharedPreferences(PREFS, 0).getString("calSel", "") ?: ""
-    fun setCalSel(ctx: Context, v: String) = ctx.getSharedPreferences(PREFS, 0).edit().putString("calSel", v).apply()
+    /** 캘린더 위젯에서 고른 날 (yyyy-MM-dd, 없으면 빈 값). 고른 지 CAL_SEL_MINUTES분이 지나면 저절로 풀린 것으로 본다 */
+    const val CAL_SEL_MINUTES = 10L
+    fun calSel(ctx: Context): String {
+        val p = ctx.getSharedPreferences(PREFS, 0)
+        val at = p.getLong("calSelAt", 0L)
+        if (System.currentTimeMillis() - at > CAL_SEL_MINUTES * 60_000L) return ""
+        return p.getString("calSel", "") ?: ""
+    }
+    fun setCalSel(ctx: Context, v: String) = ctx.getSharedPreferences(PREFS, 0).edit()
+        .putString("calSel", v).putLong("calSelAt", if (v.isEmpty()) 0L else System.currentTimeMillis()).apply()
     /** 캘린더 위젯에서 넘겨 본 달 (0 = 이번 달) */
     fun calOffset(ctx: Context): Int = ctx.getSharedPreferences(PREFS, 0).getInt("calOffset", 0)
     fun setCalOffset(ctx: Context, v: Int) = ctx.getSharedPreferences(PREFS, 0).edit().putInt("calOffset", v.coerceIn(-3, 6)).apply()
