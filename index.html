@@ -281,6 +281,26 @@
             </ol>
           </div>
         </div>
+        <div class="sec-head"><h4>주소로 연결 (피클 등)</h4></div>
+        <div class="set-card">
+          <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></span>
+            <div class="set-text"><b>읽기 전용 주소</b><span class="set-sub" id="aiFeedSub">커스텀 커넥터를 못 쓰는 AI 앱(피클 등)에 일정 읽기만 맡겨요</span></div>
+            <div class="set-actions">
+              <button class="btn sm" id="btnAiShow" hidden>주소 보기</button>
+              <button class="btn sm" id="btnAiKey">주소 만들기</button>
+            </div>
+          </div>
+          <div class="set-row stack" id="aiFeedBox" hidden>
+            <div class="cal-url-head"><b>AI 앱용 주소</b><span>설정에서 언제든 다시 볼 수 있어요</span></div>
+            <input type="text" id="aiFeedUrl" class="cal-url" readonly aria-label="AI 앱용 읽기 주소" spellcheck="false" autocomplete="off">
+            <div class="cal-actions two">
+              <button class="btn sm primary" id="btnAiCopy">복사</button>
+              <button class="btn sm" id="btnAiRevoke">연결 끊기</button>
+            </div>
+            <p class="cal-note">AI 앱에 이 주소를 알려 주고 "읽기 전용 일정 주소"라고 말해 주세요. 앱에 보안 카드 같은 비밀 저장 기능이 있으면 거기에 넣어 달라고 하세요. 이 주소를 아는 사람은 내 일정을 볼 수 있어요(보기만 가능). 보드 코드는 주지 마세요. 캘린더 구독 주소와 따로라서, 어느 쪽을 새로 만들어도 다른 쪽은 끊기지 않아요.</p>
+          </div>
+          <p class="msg pad" id="aiFeedMsg" role="status"></p>
+        </div>
         <div class="sec-head"><h4>안내</h4></div>
         <div class="set-card">
           <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v4.5M10 6.5v.5"/></svg></span>
@@ -417,11 +437,14 @@
         <div class="set-card">
           <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3.5 6.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM3.5 8.5h13M7 3v3M13 3v3"/></svg></span>
             <div class="set-text"><b>캘린더 구독 <button type="button" class="info-btn" aria-controls="infoCal" aria-expanded="false" aria-label="캘린더 구독 설명" title="설명">i</button></b><span class="set-sub" id="calSub">구글 · 아이폰 캘린더에 보내요</span></div>
-            <button class="btn sm" id="btnCalKey">주소 만들기</button>
+            <div class="set-actions">
+              <button class="btn sm" id="btnCalShow" hidden>주소 보기</button>
+              <button class="btn sm" id="btnCalKey">주소 만들기</button>
+            </div>
           </div>
           <p class="info-text in-card" id="infoCal" hidden>구독하면 몇 시간마다 저절로 새로 고쳐져요. 이 주소를 아는 사람은 일정을 볼 수 있고, 새로 만들면 이전 주소는 막혀요.</p>
           <div class="set-row stack" id="calBox" hidden>
-            <div class="cal-url-head"><b>구독 주소</b><span>지금만 볼 수 있어요. 복사해 두세요</span></div>
+            <div class="cal-url-head"><b>구독 주소</b><span>설정에서 언제든 다시 볼 수 있어요</span></div>
             <input type="text" id="calUrl" class="cal-url" readonly aria-label="구독 주소" spellcheck="false" autocomplete="off">
             <div class="cal-actions">
               <button class="btn sm primary" id="btnCalCopy">복사</button>

@@ -3094,4 +3094,5 @@ body[data-screen="settings"] .topbar .semester, body[data-screen="settings"] .to
 .cal-url:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 3px var(--pen-soft); }
 .cal-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .cal-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; padding: 0 6px; }
+.cal-actions.two { grid-template-columns: 1fr 1fr; }
 .cal-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--pencil); }

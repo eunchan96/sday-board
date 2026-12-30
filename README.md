@@ -65,6 +65,8 @@
 
 **캘린더로 보내기**
 - 설정 → 알림 → 내 캘린더에서 구독 주소를 만들면 구글 · 아이폰 캘린더에 과제와 시험이 떠요 (`calendar-feed` Edge Function, 읽기 전용 열쇠, 새로 만들면 이전 주소는 막힘). 종일 일정은 날짜만, 끝나는 시각이 있는 기타 일정은 시작~끝으로 나와요.
+- 만든 구독 주소는 다른 기기에서도 "주소 보기"로 다시 볼 수 있어요 (열쇠 원문을 Vault에 암호화해 두고 보드 코드로 읽음. 이 기능 전에 만든 주소는 원문이 없어 못 보고, 새로 만들면 그때부터 볼 수 있어요). "새로 만들기"는 이전 주소를 막을 때만 쓰세요: 구독 중인 곳이 끊겨요
+- 설정 → AI 연결 → "주소로 연결 (피클 등)": 커스텀 커넥터(MCP)를 못 쓰는 AI 앱에 일정 읽기만 맡길 때 쓰는 읽기 전용 주소예요. 캘린더 구독 주소와 열쇠가 따로라서 어느 쪽을 새로 만들어도 다른 쪽은 끊기지 않고, "연결 끊기"로 이 주소만 막을 수 있어요. 같은 `calendar-feed`를 열어서 읽는 내용은 구독과 같아요. 보드 코드는 AI 앱에 주지 마세요
 
 **반복**
 - 새 일정을 만들 때 "매주 · 4번 / 8번 / 학기 끝까지"로 한 번에 만들 수 있어요.
@@ -287,6 +289,8 @@ Supabase 보안 어드바이저는 "로그인 없이 실행 가능한 SECURITY D
 | `dday_set_custom_subjects` | `p_code`, `p_list` | `jsonb` | 직접 추가한 과목 목록 저장 (최대 100개, 모든 기기에서 같게) |
 | `dday_set_groups` | `p_code`, `p_data` | `jsonb` | 분류 목록(`groups`), 과목 소속(`members`, `"*"`은 모든 분류), 쓰지 않는 과목(`inactive`), 삭제한 자동 학기(`removed`) 저장 |
 | `dday_rename_subject` | `p_code`, `p_from`, `p_to` | `jsonb` | 과목 이름 바꾸기 (과제 · 공부 기록 · 계획 · 색 · 순서 · 분류 소속까지, 스마트캠퍼스 원래 이름은 `subject_aliases`로 새 이름에 연결) |
+| `dday_calendar_key` / `dday_calendar_show` | `p_code` | `text` | 캘린더 구독 열쇠 새로 만들기(이전 열쇠는 막힘) · 만든 열쇠 다시 보기(Vault, 예전 것은 null) |
+| `dday_ai_key` / `dday_ai_key_status` / `dday_ai_key_show` / `dday_ai_key_revoke` | `p_code` | `text` / `boolean` / `text` / – | AI 앱용 읽기 열쇠(캘린더 구독과 따로) 새로 만들기 · 있는지 · 다시 보기 · 끊기 |
 | `dday_widget_key` / `dday_widget_status` | `p_code` | `text` / `boolean` | 위젯 열쇠 새로 만들기(이전 열쇠는 막힘) · 있는지 |
 | `dday_timer` / `dday_timer_set` | `p_code`, `p_state` | `jsonb` | 기기 사이 타이머 상태 읽기 · 저장 (`updatedAt`이 더 새로울 때만 덮어씀) |
 | `dday_study_range` | `p_code`, `p_from`, `p_to` | `jsonb` 배열 | 기간 안의 공부 기록 (최대 45일, 기록 탭에서 예전 주 · 달) |

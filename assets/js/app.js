@@ -1036,35 +1036,104 @@ async function openNotices() {
 
 /* ───── 내 캘린더로 보내기 ───── */
 // 주소 "새로 만들기": 이미 있으면 먼저 물어봄 (이전 주소가 막히므로)
-const confirmNewKey = (exists, what) => !exists || confirmDialog({
+const confirmNewKey = (exists, what, message = '이전 주소는 더 이상 쓸 수 없어요. 이미 붙여 둔 곳은 새 주소로 바꿔야 해요.') => !exists || confirmDialog({
   title: `${what}을 새로 만들까요?`,
-  message: '이전 주소는 더 이상 쓸 수 없어요. 이미 붙여 둔 곳은 새 주소로 바꿔야 해요.',
+  message,
   confirmText: '새로 만들기', danger: true,
 });
 let calExists = false;
 async function loadCalendar() {
-  $('#calBox').hidden = true; $('#calMsg').textContent = '';
+  $('#calBox').hidden = true; $('#calMsg').textContent = ''; $('#btnCalShow').textContent = '주소 보기';
   try { calExists = !!(await api.calendarStatus(state.code)); } catch { calExists = false; }
   $('#calSub').textContent = calExists ? '만든 주소가 있어요' : '구글 · 아이폰 캘린더에 보내요';
   $('#btnCalKey').textContent = calExists ? '새로 만들기' : '주소 만들기';
+  $('#btnCalShow').hidden = !calExists;
+}
+function fillCalendarBox(key) {
+  const url = `${CALENDAR_FEED_URL}?k=${key}`;
+  const webcal = url.replace(/^https:/, 'webcal:');
+  $('#calUrl').value = url;
+  $('#calGoogle').href = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+  $('#calApple').href = webcal;
+  $('#calBox').hidden = false;
+}
+// 만들어 둔 주소 다시 보기 (다른 기기에서도 보드 코드로 볼 수 있음. 이 기능 전에 만든 주소는 원문이 없어 못 봄)
+async function showCalendarKey() {
+  const msg = $('#calMsg');
+  if (!$('#calBox').hidden) { $('#calBox').hidden = true; $('#btnCalShow').textContent = '주소 보기'; return; }
+  msg.className = 'msg'; msg.textContent = '';
+  try {
+    const key = await api.calendarShow(state.code);
+    if (!key) { msg.textContent = '예전에 만든 주소라 다시 볼 수 없어요. 새로 만들면 그때부터 언제든 다시 볼 수 있어요 (이전 주소는 막혀요).'; return; }
+    fillCalendarBox(key);
+    $('#btnCalShow').textContent = '숨기기';
+  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
 }
 async function makeCalendarKey() {
   const btn = $('#btnCalKey'), msg = $('#calMsg');
-  if (!(await confirmNewKey(calExists, '구독 주소'))) return;
+  if (!(await confirmNewKey(calExists, '구독 주소', '이전 주소는 더 이상 쓸 수 없어요. 이미 구독한 구글 · 아이폰 캘린더는 새 주소로 다시 구독해야 해요. (AI 앱용 주소는 따로라 그대로예요)'))) return;
   btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
   try {
     const key = await api.calendarKey(state.code);
-    const url = `${CALENDAR_FEED_URL}?k=${key}`;
-    const webcal = url.replace(/^https:/, 'webcal:');
-    $('#calUrl').value = url;
-    $('#calGoogle').href = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
-    $('#calApple').href = webcal;
-    $('#calBox').hidden = false;
+    fillCalendarBox(key);
     calExists = true;
     btn.textContent = '새로 만들기';
+    $('#btnCalShow').hidden = false; $('#btnCalShow').textContent = '숨기기';
     $('#calSub').textContent = '구독하면 몇 시간마다 저절로 새로 고쳐져요';
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
   finally { btn.disabled = false; }
+}
+
+/* ───── AI 앱용 읽기 주소 (피클 등): 캘린더 구독과 따로 만들고 끊는다 ───── */
+let aiFeedExists = false;
+const AI_FEED_SUB = '커스텀 커넥터를 못 쓰는 AI 앱(피클 등)에 일정 읽기만 맡겨요';
+function paintAiFeed() {
+  $('#btnAiKey').textContent = aiFeedExists ? '새로 만들기' : '주소 만들기';
+  $('#btnAiShow').hidden = !aiFeedExists;
+  $('#btnAiShow').textContent = $('#aiFeedBox').hidden ? '주소 보기' : '숨기기';
+  $('#aiFeedSub').textContent = aiFeedExists ? '만든 주소가 있어요' : AI_FEED_SUB;
+}
+async function loadAiFeed() {
+  $('#aiFeedBox').hidden = true; $('#aiFeedMsg').textContent = '';
+  try { aiFeedExists = !!(await api.aiKeyStatus(state.code)); } catch { aiFeedExists = false; }
+  paintAiFeed();
+}
+function fillAiBox(key) {
+  $('#aiFeedUrl').value = `${CALENDAR_FEED_URL}?k=${key}`;
+  $('#aiFeedBox').hidden = false;
+  paintAiFeed();
+}
+async function makeAiKey() {
+  const btn = $('#btnAiKey'), msg = $('#aiFeedMsg');
+  if (!(await confirmNewKey(aiFeedExists, 'AI 앱용 주소', '이전 주소는 더 이상 쓸 수 없어요. AI 앱에 넣어 둔 주소를 새 주소로 바꿔야 해요. (캘린더 구독 주소는 따로라 그대로예요)'))) return;
+  btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+  try {
+    fillAiBox(await api.aiKey(state.code));
+    aiFeedExists = true; paintAiFeed();
+  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+  finally { btn.disabled = false; }
+}
+async function showAiKey() {
+  const msg = $('#aiFeedMsg');
+  if (!$('#aiFeedBox').hidden) { $('#aiFeedBox').hidden = true; paintAiFeed(); return; }
+  msg.className = 'msg'; msg.textContent = '';
+  try {
+    const key = await api.aiKeyShow(state.code);
+    if (!key) { msg.textContent = '주소를 불러오지 못했어요. 새로 만들어 주세요 (이전 주소는 막혀요).'; return; }
+    fillAiBox(key);
+  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+}
+async function revokeAiKey() {
+  const msg = $('#aiFeedMsg');
+  if (!(await confirmDialog({
+    title: 'AI 앱 연결을 끊을까요?', message: '이 주소로 일정을 읽던 AI 앱이 더 이상 읽을 수 없어요. 캘린더 구독 주소는 그대로예요.',
+    confirmText: '연결 끊기', danger: true,
+  }))) return;
+  try {
+    await api.aiKeyRevoke(state.code);
+    aiFeedExists = false; $('#aiFeedBox').hidden = true; paintAiFeed();
+    toast('AI 앱용 주소 연결을 끊었어요');
+  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
 }
 
 /* ───── 받은 피드백 (관리자 보드에서만 보임) ───── */
@@ -1727,7 +1796,7 @@ function paintSettingsPage() {
   if (page !== 'profile') hideMeCode();
   $$('#settings .set-group').forEach(g => { g.hidden = g.dataset.tab !== page || (g.id === 'feedbackAdmin' && !fbAdmin); });
   if (page === 'colors') renderColors();
-  if (page === 'ai') loadAiGuide();
+  if (page === 'ai') { loadAiGuide(); loadAiFeed(); }
   if (page === 'profile') loadAccount();
   renderScreenBar();
   window.scrollTo(0, 0);
@@ -2035,6 +2104,12 @@ function bind() {
   $('#btnNotices').addEventListener('click', openNotices);
   $('#noticesClose').addEventListener('click', () => $('#noticesDialog').close());
   $('#btnCalKey').addEventListener('click', makeCalendarKey);
+  $('#btnCalShow').addEventListener('click', showCalendarKey);
+  $('#btnAiKey').addEventListener('click', makeAiKey);
+  $('#btnAiShow').addEventListener('click', showAiKey);
+  $('#btnAiRevoke').addEventListener('click', revokeAiKey);
+  $('#aiFeedUrl').addEventListener('focus', e => e.target.select());
+  $('#btnAiCopy').addEventListener('click', () => copyText($('#aiFeedUrl').value, $('#aiFeedUrl'), $('#aiFeedMsg'), $('#btnAiCopy')));
   $('#calUrl').addEventListener('focus', e => e.target.select());   // 누르면 전체 선택 (길어서 잘려 보이므로)
   $('#btnCalCopy').addEventListener('click', () => copyText($('#calUrl').value, $('#calUrl'), $('#calMsg'), $('#btnCalCopy')));
   $('#btnWidgetKey').addEventListener('click', makeWidgetKey);
