@@ -2035,6 +2035,7 @@ function bind() {
   $('#btnNotices').addEventListener('click', openNotices);
   $('#noticesClose').addEventListener('click', () => $('#noticesDialog').close());
   $('#btnCalKey').addEventListener('click', makeCalendarKey);
+  $('#calUrl').addEventListener('focus', e => e.target.select());   // 누르면 전체 선택 (길어서 잘려 보이므로)
   $('#btnCalCopy').addEventListener('click', () => copyText($('#calUrl').value, $('#calUrl'), $('#calMsg'), $('#btnCalCopy')));
   $('#btnWidgetKey').addEventListener('click', makeWidgetKey);
   $('#btnTimerKey').addEventListener('click', makeTimerKey);
