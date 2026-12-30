@@ -1086,7 +1086,7 @@ async function makeCalendarKey() {
 
 /* ───── AI 앱용 읽기 주소 (피클 등): 캘린더 구독과 따로 만들고 끊는다 ───── */
 let aiFeedExists = false;
-const AI_FEED_SUB = '커스텀 커넥터를 못 쓰는 AI 앱(피클 등)에 일정 읽기만 맡겨요';
+const AI_FEED_SUB = '피클 같은 AI 앱에 일정 읽기만 맡겨요';
 function paintAiFeed() {
   $('#btnAiKey').textContent = aiFeedExists ? '새로 만들기' : '주소 만들기';
   $('#btnAiShow').hidden = !aiFeedExists;
