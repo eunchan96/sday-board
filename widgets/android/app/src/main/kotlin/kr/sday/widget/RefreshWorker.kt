@@ -57,3 +57,21 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         }
     }
 }
+
+/** 캘린더 위젯에서 고른 날이 시간이 지나 풀릴 때, 인터넷 없이 위젯만 다시 그려 테두리를 지운다 */
+class CalSelWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        Widgets.render(applicationContext)
+        return Result.success()
+    }
+
+    companion object {
+        fun scheduleExpire(ctx: Context) {
+            WorkManager.getInstance(ctx).enqueueUniqueWork(
+                "sday-cal-sel", ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<CalSelWorker>()
+                    .setInitialDelay(Store.CAL_SEL_MINUTES * 60 + 5, TimeUnit.SECONDS).build(),
+            )
+        }
+    }
+}

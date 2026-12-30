@@ -49,6 +49,7 @@ abstract class BaseWidget : AppWidgetProvider() {
         if (intent.action == Widgets.ACTION_CAL_PICK) {
             Store.setCalSel(ctx, intent.getStringExtra("day").orEmpty())
             Widgets.render(ctx)
+            CalSelWorker.scheduleExpire(ctx)   // 시간이 지나 선택이 풀리면 테두리도 지움
         }
         // 캘린더 위젯의 ‹ › · 오늘: 보는 달만 바꿔 다시 그림 (인터넷 없이)
         if (intent.action == Widgets.ACTION_CAL) {
@@ -95,8 +96,9 @@ object Widgets {
         return pal
     }
 
-    private fun open(ctx: Context, hash: String, code: Int) = PendingIntent.getActivity(
-        ctx, code, Intent(ctx, OpenActivity::class.java).putExtra("url", APP_URL + hash).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    /** clearSel: 앱을 여는 순간 캘린더 위젯에서 고른 날(테두리)을 지움 */
+    private fun open(ctx: Context, hash: String, code: Int, clearSel: Boolean = false) = PendingIntent.getActivity(
+        ctx, code, Intent(ctx, OpenActivity::class.java).putExtra("url", APP_URL + hash).putExtra("clearSel", clearSel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     /** 위젯마다 있는 새로 고침 버튼 */
@@ -228,7 +230,7 @@ object Widgets {
                 for (c in 0 until 7) {
                     val day = gridStart.plusDays((r * 7 + c).toLong())
                     val code = 200 + r * 7 + c
-                    val pi = if (day == selDate) open(ctx, "#day=$day", code)
+                    val pi = if (day == selDate) open(ctx, "#day=$day", code, clearSel = true)
                         else PendingIntent.getBroadcast(ctx, code,
                             Intent(ctx, CalendarWidget::class.java).setAction(ACTION_CAL_PICK).putExtra("day", day.toString()),
                             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -236,7 +238,7 @@ object Widgets {
                 }
             }
             // + : 고른 날이 있으면 그 날 마감으로 새 과제
-            views.setOnClickPendingIntent(R.id.cal_add, open(ctx, if (selDate != null) "#new=$selDate" else "#new", 13))
+            views.setOnClickPendingIntent(R.id.cal_add, open(ctx, if (selDate != null) "#new=$selDate" else "#new", 13, clearSel = true))
             val opts = manager.getAppWidgetOptions(id)
             val dm = ctx.resources.displayMetrics
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250).coerceAtLeast(110)
