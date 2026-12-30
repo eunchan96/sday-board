@@ -7,7 +7,7 @@ import {
 import { parseCanvasData, summarize, bookmarkletSource, listenForCanvasData } from './canvas.js';
 import { initPickers, setField, refreshPickLabels, setTimePresets, closePicker, pickerOpen, timeLabel, ALL_DAY } from './picker.js';
 import { pushSupport, pushStatus, enablePush, disablePush, setLeads, testPush, LEAD_OPTIONS, DEFAULT_LEADS } from './push.js';
-import { errText, api, CALENDAR_FEED_URL, WIDGET_URL } from './api.js';
+import { errText, api, CALENDAR_FEED_URL, AI_TASKS_URL, WIDGET_URL } from './api.js';
 import {
   $, $$, h, fmtDate, fmtDuration, fmtClock, subjectColor, setSubjects, startOfDay, addDays,
   startOfWeek, toDateInput, toTimeInput, DAY, isExam, isEvent, groupOf, timeRange, dday,
@@ -1086,7 +1086,7 @@ async function makeCalendarKey() {
 
 /* ───── AI 앱용 읽기 주소 (피클 등): 캘린더 구독과 따로 만들고 끊는다 ───── */
 let aiFeedExists = false;
-const AI_FEED_SUB = '커스텀 커넥터를 못 쓰는 AI 앱(피클 등)에 일정 읽기만 맡겨요';
+const AI_FEED_SUB = '일정 읽기 · 쓰기';
 function paintAiFeed() {
   $('#btnAiKey').textContent = aiFeedExists ? '새로 만들기' : '주소 만들기';
   $('#btnAiShow').hidden = !aiFeedExists;
@@ -1099,9 +1099,28 @@ async function loadAiFeed() {
   paintAiFeed();
 }
 function fillAiBox(key) {
-  $('#aiFeedUrl').value = `${CALENDAR_FEED_URL}?k=${key}`;
+  $('#aiFeedUrl').value = `${AI_TASKS_URL}?k=${key}`;
   $('#aiFeedBox').hidden = false;
   paintAiFeed();
+}
+// AI 앱에 붙여 넣는 사용법 (주소에 열쇠가 들어 있어 복사할 때만 만든다)
+function aiGuideText(url) {
+  return [
+    'S-DAY 일정 API 사용법 (내 일정을 읽고 추가 · 수정 · 삭제할 수 있어요)',
+    `주소: ${url}`,
+    '주소 안의 k= 값은 비밀번호예요. 다른 곳에 보이거나 저장하지 말고, 가능하면 비밀 저장소(보안 카드)에 넣어 두세요.',
+    '',
+    '[일정 보기] GET 주소 (&from=YYYY-MM-DD&to=YYYY-MM-DD 로 기간 지정, 생략하면 지난 7일 ~ 60일 뒤). 응답의 각 일정에 id가 있어요.',
+    `[추가] POST ${url}  본문(JSON): {"action":"add","title":"약속","date":"2026-01-05","time":"14:00","endTime":"15:30","kind":"etc"}`,
+    '  kind: etc(기타 일정, 기본) · assignment(과제) · exam(시험) · todo(할 일)',
+    '  time을 생략하면 기타 일정은 종일, 과제 · 할 일은 23:59 마감이에요. 시험은 time이 꼭 필요해요. 종일은 "allDay":true.',
+    '  선택: subject(과목), memo(메모), location(장소), starred(중요), etcType(기타 종류 이름, 일정 보기 응답의 etcTypes 중에서), endTime(끝나는 시각, 과제 제외)',
+    '[수정] POST 같은 주소  {"action":"update","id":"일정 id", ...바꿀 항목만}   예: 완료 표시 {"action":"update","id":"…","done":true}',
+    '[삭제] POST 같은 주소  {"action":"delete","id":"일정 id"}   (직접 만든 일정만, 스마트캠퍼스에서 가져온 일정은 앱에서)',
+    '',
+    '날짜는 한국 시간 YYYY-MM-DD, 시각은 24시간 HH:MM이에요. 일정 보기로 id를 확인한 뒤 수정 · 삭제하세요.',
+    '지우거나 고치기 전에는 사용자에게 한 번 확인해 주세요.',
+  ].join('\n');
 }
 async function makeAiKey() {
   const btn = $('#btnAiKey'), msg = $('#aiFeedMsg');
@@ -1126,7 +1145,7 @@ async function showAiKey() {
 async function revokeAiKey() {
   const msg = $('#aiFeedMsg');
   if (!(await confirmDialog({
-    title: 'AI 앱 연결을 끊을까요?', message: '이 주소로 일정을 읽던 AI 앱이 더 이상 읽을 수 없어요. 캘린더 구독 주소는 그대로예요.',
+    title: 'AI 앱 연결을 끊을까요?', message: '이 주소를 쓰던 AI 앱이 일정을 읽거나 고칠 수 없게 돼요. 캘린더 구독 주소는 그대로예요.',
     confirmText: '연결 끊기', danger: true,
   }))) return;
   try {
@@ -2108,6 +2127,7 @@ function bind() {
   $('#btnAiKey').addEventListener('click', makeAiKey);
   $('#btnAiShow').addEventListener('click', showAiKey);
   $('#btnAiRevoke').addEventListener('click', revokeAiKey);
+  $('#btnAiGuide').addEventListener('click', () => copyPlain(aiGuideText($('#aiFeedUrl').value), 'AI 앱에 붙여 넣을 사용법을 복사했어요'));
   $('#aiFeedUrl').addEventListener('focus', e => e.target.select());
   $('#btnAiCopy').addEventListener('click', () => copyText($('#aiFeedUrl').value, $('#aiFeedUrl'), $('#aiFeedMsg'), $('#btnAiCopy')));
   $('#calUrl').addEventListener('focus', e => e.target.select());   // 누르면 전체 선택 (길어서 잘려 보이므로)

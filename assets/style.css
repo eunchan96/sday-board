@@ -2964,9 +2964,9 @@ body:has(#viewConnect:not([hidden])) { background: var(--sheet-2); }
 /* 눈에 덜 띄는 보조 동작은 파란 글씨 */
 #settings #btnPushTest.btn { height: auto; padding: 0; background: none; box-shadow: none; color: var(--pen); font-size: 13px; }
 
-/* 한 줄 설명은 한 줄로 (길면 …), 오류 · 안내 문구는 그대로 */
+/* 설명 문구는 잘라 내지 않고 줄을 바꿔서 끝까지 보여 줌 (… 로 잘리면 읽을 수 없으므로). 긴 주소 · 코드도 줄바꿈 */
 #settings .set-row:not(.stack) .set-text { min-width: 0; }
-#settings .set-row:not(.stack) .set-sub:not(.err):not(.ok) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#settings .set-row .set-sub { overflow-wrap: anywhere; }
 
 /* 확인 창 */
 .dlg-root { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; }

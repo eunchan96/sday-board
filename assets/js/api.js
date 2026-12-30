@@ -33,6 +33,7 @@ export const rpc = (name, body) => post(RPC_URL + name, body);
 export const AUTH_BASE = PROJECT;
 export const ANON_KEY = API_KEY;
 export const CALENDAR_FEED_URL = `${PROJECT}/functions/v1/calendar-feed`;
+export const AI_TASKS_URL = `${PROJECT}/functions/v1/ai-tasks`;
 export const WIDGET_URL = `${PROJECT}/functions/v1/widget`;
 
 export const api = {
