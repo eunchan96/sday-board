@@ -1205,6 +1205,7 @@ async function loadWidget() {
   paintEmbed();
   $('#widgetSub').hidden = !!saved;
   $('#widgetSub').textContent = widgetExists ? '이 기기에는 주소가 없어요' : '폰 홈 화면에 넣어요';
+  $('#btnWidgetShow').hidden = !widgetExists || !!saved;       // 다른 기기에서 만들었으면 서버에서 다시 가져옴
   $('#btnWidgetKey').textContent = widgetExists ? '새로 만들기' : '주소 만들기';
   // 노션 타이머 주소: 켜고 끌 수 있는 별도 열쇠 (위젯 열쇠와 따로)
   try { timerExists = !!(await api.timerKeyStatus(state.code)); } catch { timerExists = false; }
@@ -1213,10 +1214,23 @@ async function loadWidget() {
   if (tsaved) $('#timerUrl').value = tsaved;
   $('#timerSub').hidden = !!tsaved;
   $('#timerSub').textContent = timerExists ? '이 기기에는 주소가 없어요' : '노션에서 타이머를 켜고 꺼요';
+  $('#btnTimerShow').hidden = !timerExists || !!tsaved;
   $('#btnTimerKey').textContent = timerExists ? '새로 만들기' : '주소 만들기';
 }
 let timerExists = false;
 const TIMER_LOCAL = 'ddayboard.timerEmbedUrl';
+// 다른 기기에서 만든 주소를 서버에서 다시 가져옴 (이 기능 전에 만든 주소는 원문이 없어 새로 만들어야 함)
+async function showKey(kind) {
+  const widget = kind === 'widget', msg = $('#widgetMsg');
+  msg.className = 'msg'; msg.textContent = '';
+  try {
+    const key = await (widget ? api.widgetShow(state.code) : api.timerShow(state.code));
+    if (!key) { msg.textContent = '예전에 만든 주소라 다시 볼 수 없어요. 새로 만들면 그때부터 볼 수 있어요 (이전 주소는 막혀요).'; return; }
+    if (widget) storage.set(WIDGET_LOCAL, `${WIDGET_URL}?k=${key}`);
+    else storage.set(TIMER_LOCAL, new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href);
+    await loadWidget();
+  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+}
 async function makeTimerKey() {
   const btn = $('#btnTimerKey'), msg = $('#widgetMsg');
   if (!(await confirmNewKey(timerExists, '타이머 주소'))) return;
@@ -2133,6 +2147,8 @@ function bind() {
   $('#calUrl').addEventListener('focus', e => e.target.select());   // 누르면 전체 선택 (길어서 잘려 보이므로)
   $('#btnCalCopy').addEventListener('click', () => copyText($('#calUrl').value, $('#calUrl'), $('#calMsg'), $('#btnCalCopy')));
   $('#btnWidgetKey').addEventListener('click', makeWidgetKey);
+  $('#btnWidgetShow').addEventListener('click', () => showKey('widget'));
+  $('#btnTimerShow').addEventListener('click', () => showKey('timer'));
   $('#btnTimerKey').addEventListener('click', makeTimerKey);
   $$('#embedView button').forEach(b => b.addEventListener('click', () => { embedView = b.dataset.view; paintEmbed(); }));
   $('#btnTimerCopy').addEventListener('click', () => copyText($('#timerUrl').value, $('#timerUrl'), $('#widgetMsg'), $('#btnTimerCopy')));
