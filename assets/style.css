@@ -828,7 +828,6 @@ a.notice-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* ───── 캘린더 구독 ───── */
 #calBox { display: flex; flex-direction: column; gap: 8px; }
 #calBox[hidden] { display: none; }
-#calUrl { font-size: 13px; color: var(--pencil); }
 .cal-links a { text-decoration: none; }
 
 /* ───── 노션 임베드용 간단 모드 ───── */
@@ -3080,3 +3079,19 @@ body[data-screen="settings"] .topbar .semester, body[data-screen="settings"] .to
 .connect-legal { display: block; margin: 14px auto 0; width: max-content; font-size: 12.5px; color: var(--pencil-2); text-decoration: none; }
 .connect-legal:hover { color: var(--ink); text-decoration: underline; }
 .connect-recover[hidden] { display: none; }
+
+/* ───── 캘린더 구독 주소 (설정 → 알림 → 내 캘린더) ───── */
+#settings #calBox { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+#settings #calBox[hidden] { display: none; }
+.cal-url-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cal-url-head b { font-size: 14px; font-weight: 700; }
+.cal-url-head span { font-size: 12.5px; color: var(--pencil); }
+#settings input.cal-url, .cal-url {
+  display: block; width: 100%; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet-2); color: var(--ink);
+  font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+.cal-url:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 3px var(--pen-soft); }
+.cal-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.cal-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; padding: 0 6px; }
+.cal-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--pencil); }

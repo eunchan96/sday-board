@@ -420,13 +420,15 @@
             <button class="btn sm" id="btnCalKey">주소 만들기</button>
           </div>
           <p class="info-text in-card" id="infoCal" hidden>구독하면 몇 시간마다 저절로 새로 고쳐져요. 이 주소를 아는 사람은 일정을 볼 수 있고, 새로 만들면 이전 주소는 막혀요.</p>
-          <div class="set-row indent" id="calBox" hidden>
-            <div class="set-text"><b>구독 주소</b><input type="text" id="calUrl" class="url-plain" readonly aria-label="구독 주소"></div>
-            <div class="set-actions">
-              <button class="btn sm" id="btnCalCopy">복사</button>
+          <div class="set-row stack" id="calBox" hidden>
+            <div class="cal-url-head"><b>구독 주소</b><span>지금만 볼 수 있어요. 복사해 두세요</span></div>
+            <input type="text" id="calUrl" class="cal-url" readonly aria-label="구독 주소" spellcheck="false" autocomplete="off">
+            <div class="cal-actions">
+              <button class="btn sm primary" id="btnCalCopy">복사</button>
               <a class="btn sm" id="calGoogle" target="_blank" rel="noopener">구글</a>
               <a class="btn sm" id="calApple">아이폰 · 맥</a>
             </div>
+            <p class="cal-note">이 주소를 아는 사람은 내 일정을 볼 수 있어요(보기만 가능). 비밀번호처럼 다뤄 주세요. AI 앱에 일정 읽기만 맡길 때도 이 주소를 쓰고, 보드 코드는 주지 마세요.</p>
           </div>
           <p class="msg pad" id="calMsg" role="status"></p>
         </div>
