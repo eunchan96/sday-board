@@ -1184,61 +1184,70 @@ function paintFeedbackDots(n) {
 
 /* ───── 폰 위젯 ───── */
 // 위젯 주소는 열쇠 원본을 저장하지 않아서(해시만) 만든 직후에만 보여 준다. 이 기기에는 복사용으로 기억
-let widgetExists = false, embedKey = null, embedView = '';
+let widgetExists = false, widgetUrl = null, timerExists = false, timerUrl = null, embedKey = null, embedView = '';
+const WIDGET_LOCAL = 'ddayboard.widgetUrl';
+const TIMER_LOCAL = 'ddayboard.timerEmbedUrl';
+const timerEmbedUrl = key => new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href;
+// 주소 상자는 "주소 보기"를 눌러야 펼쳐진다 (알림의 캘린더 구독 주소와 같은 방식)
+function setBox(boxSel, btnSel, open) {
+  $(boxSel).hidden = !open;
+  $(btnSel).textContent = open ? '숨기기' : '주소 보기';
+}
+function toggleBox(boxSel, btnSel) { setBox(boxSel, btnSel, $(boxSel).hidden); }
 function paintEmbed() {
   const ok = !!embedKey;
-  $('#embedUrl').hidden = !ok; $('#embedViewRow').hidden = !ok; $('#btnEmbedCopy').disabled = !ok;
+  $('#embedViewRow').hidden = !ok; $('#btnEmbedShow').hidden = !ok;
+  if (!ok) setBox('#embedBox', '#btnEmbedShow', false);
   $('#embedSub').hidden = ok;
   $('#embedUrl').value = ok ? new URL(`embed?key=${encodeURIComponent(embedKey)}${embedView ? `&view=${embedView}` : ''}`, location.href).href : '';
   $$('#embedView button').forEach(b => b.setAttribute('aria-checked', b.dataset.view === embedView ? 'true' : 'false'));
 }
-const WIDGET_LOCAL = 'ddayboard.widgetUrl';
+// 서버에 보관한 열쇠로 주소를 만든다 (다른 기기에서 바꿨어도 최신 값). 이 기능 전에 만든 주소는 서버에 없어서 이 기기에 저장된 것을 쓴다
 async function loadWidget() {
   $('#widgetMsg').textContent = '';
   try { widgetExists = !!(await api.widgetStatus(state.code)); } catch { widgetExists = false; }
-  const saved = widgetExists ? storage.get(WIDGET_LOCAL) : null;
-  $('#widgetBox').hidden = !saved;
-  if (saved) $('#widgetUrl').value = saved;
-  for (const b of $('#iosCopy').querySelectorAll('button')) b.disabled = !saved;
+  widgetUrl = null;
+  if (widgetExists) {
+    let key = null;
+    try { key = await api.widgetShow(state.code); } catch { /* 이 기기에 저장된 주소로 */ }
+    widgetUrl = key ? `${WIDGET_URL}?k=${key}` : storage.get(WIDGET_LOCAL);
+    if (key) storage.set(WIDGET_LOCAL, widgetUrl);
+  }
+  $('#widgetUrl').value = widgetUrl || '';
+  setBox('#widgetBox', '#btnWidgetShow', false);
+  $('#btnWidgetShow').hidden = !widgetUrl;
+  for (const b of $('#iosCopy').querySelectorAll('button')) b.disabled = !widgetUrl;
   // 노션 임베드 주소: 위젯 열쇠를 그대로 쓰는 읽기 전용 화면 (보여 줄 것은 칩으로 고름)
-  embedKey = saved ? new URL(saved).searchParams.get('k') : null;
+  embedKey = widgetUrl ? new URL(widgetUrl).searchParams.get('k') : null;
   paintEmbed();
-  $('#widgetSub').hidden = !!saved;
-  $('#widgetSub').textContent = widgetExists ? '이 기기에는 주소가 없어요' : '폰 홈 화면에 넣어요';
-  $('#btnWidgetShow').hidden = !widgetExists || !!saved;       // 다른 기기에서 만들었으면 서버에서 다시 가져옴
+  // 만들기 전에만 설명을 보여 주고, 만든 뒤에는 줄을 깔끔하게 비움 (예전에 만든 주소는 볼 수 없다고 알림)
+  $('#widgetSub').hidden = widgetExists && !!widgetUrl;
+  $('#widgetSub').textContent = !widgetExists ? '폰 홈 화면에 넣어요' : '예전 주소라 볼 수 없어요';
   $('#btnWidgetKey').textContent = widgetExists ? '새로 만들기' : '주소 만들기';
   // 노션 타이머 주소: 켜고 끌 수 있는 별도 열쇠 (위젯 열쇠와 따로)
   try { timerExists = !!(await api.timerKeyStatus(state.code)); } catch { timerExists = false; }
-  const tsaved = timerExists ? storage.get(TIMER_LOCAL) : null;
-  $('#timerBox').hidden = !tsaved;
-  if (tsaved) $('#timerUrl').value = tsaved;
-  $('#timerSub').hidden = !!tsaved;
-  $('#timerSub').textContent = timerExists ? '이 기기에는 주소가 없어요' : '노션에서 타이머를 켜고 꺼요';
-  $('#btnTimerShow').hidden = !timerExists || !!tsaved;
+  timerUrl = null;
+  if (timerExists) {
+    let key = null;
+    try { key = await api.timerShow(state.code); } catch { /* 이 기기에 저장된 주소로 */ }
+    timerUrl = key ? timerEmbedUrl(key) : storage.get(TIMER_LOCAL);
+    if (key) storage.set(TIMER_LOCAL, timerUrl);
+  }
+  $('#timerUrl').value = timerUrl || '';
+  setBox('#timerBox', '#btnTimerShow', false);
+  $('#btnTimerShow').hidden = !timerUrl;
+  $('#timerSub').hidden = timerExists && !!timerUrl;
+  $('#timerSub').textContent = !timerExists ? '노션에서 타이머를 켜고 꺼요' : '예전 주소라 볼 수 없어요';
   $('#btnTimerKey').textContent = timerExists ? '새로 만들기' : '주소 만들기';
-}
-let timerExists = false;
-const TIMER_LOCAL = 'ddayboard.timerEmbedUrl';
-// 다른 기기에서 만든 주소를 서버에서 다시 가져옴 (이 기능 전에 만든 주소는 원문이 없어 새로 만들어야 함)
-async function showKey(kind) {
-  const widget = kind === 'widget', msg = $('#widgetMsg');
-  msg.className = 'msg'; msg.textContent = '';
-  try {
-    const key = await (widget ? api.widgetShow(state.code) : api.timerShow(state.code));
-    if (!key) { msg.textContent = '예전에 만든 주소라 다시 볼 수 없어요. 새로 만들면 그때부터 볼 수 있어요 (이전 주소는 막혀요).'; return; }
-    if (widget) storage.set(WIDGET_LOCAL, `${WIDGET_URL}?k=${key}`);
-    else storage.set(TIMER_LOCAL, new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href);
-    await loadWidget();
-  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
 }
 async function makeTimerKey() {
   const btn = $('#btnTimerKey'), msg = $('#widgetMsg');
   if (!(await confirmNewKey(timerExists, '타이머 주소'))) return;
   btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
   try {
-    const key = await api.timerKey(state.code);
-    storage.set(TIMER_LOCAL, new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href);
+    storage.set(TIMER_LOCAL, timerEmbedUrl(await api.timerKey(state.code)));
     await loadWidget();
+    setBox('#timerBox', '#btnTimerShow', true);
     msg.className = 'msg ok'; msg.textContent = '타이머 주소를 만들었어요';
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
   finally { btn.disabled = false; }
@@ -1248,10 +1257,9 @@ async function makeWidgetKey() {
   if (!(await confirmNewKey(widgetExists, '위젯 주소'))) return;
   btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
   try {
-    const url = `${WIDGET_URL}?k=${await api.widgetKey(state.code)}`;
-    storage.set(WIDGET_LOCAL, url);
-    widgetExists = true;
+    storage.set(WIDGET_LOCAL, `${WIDGET_URL}?k=${await api.widgetKey(state.code)}`);
     await loadWidget();
+    setBox('#widgetBox', '#btnWidgetShow', true);
     msg.className = 'msg ok'; msg.textContent = '주소를 만들었어요';
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
   finally { btn.disabled = false; }
@@ -1261,7 +1269,7 @@ async function copyIosScript(kind, name) {
   const msg = $('#widgetMsg');
   try {
     const src = await (await fetch('widgets/ios/S-DAY.js', { cache: 'no-store' })).text();
-    const code = src.replace("'__WIDGET_URL__'", JSON.stringify($('#widgetUrl').value).replace(/"/g, "'"))
+    const code = src.replace("'__WIDGET_URL__'", JSON.stringify(widgetUrl || '').replace(/"/g, "'"))
       .replace("'__KIND__'", `'${kind}'`)
       .replace("'__OPACITY__'", `'${$('#iosOpacity').value}'`)
       .replace("'__THEME__'", `'${$('#iosTheme').value}'`);
@@ -2147,8 +2155,10 @@ function bind() {
   $('#calUrl').addEventListener('focus', e => e.target.select());   // 누르면 전체 선택 (길어서 잘려 보이므로)
   $('#btnCalCopy').addEventListener('click', () => copyText($('#calUrl').value, $('#calUrl'), $('#calMsg'), $('#btnCalCopy')));
   $('#btnWidgetKey').addEventListener('click', makeWidgetKey);
-  $('#btnWidgetShow').addEventListener('click', () => showKey('widget'));
-  $('#btnTimerShow').addEventListener('click', () => showKey('timer'));
+  $('#btnWidgetShow').addEventListener('click', () => toggleBox('#widgetBox', '#btnWidgetShow'));
+  $('#btnEmbedShow').addEventListener('click', () => toggleBox('#embedBox', '#btnEmbedShow'));
+  $('#btnTimerShow').addEventListener('click', () => toggleBox('#timerBox', '#btnTimerShow'));
+  for (const id of ['widgetUrl', 'embedUrl', 'timerUrl']) $(`#${id}`).addEventListener('focus', e => e.target.select());
   $('#btnTimerKey').addEventListener('click', makeTimerKey);
   $$('#embedView button').forEach(b => b.addEventListener('click', () => { embedView = b.dataset.view; paintEmbed(); }));
   $('#btnTimerCopy').addEventListener('click', () => copyText($('#timerUrl').value, $('#timerUrl'), $('#widgetMsg'), $('#btnTimerCopy')));
