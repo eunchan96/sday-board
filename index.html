@@ -283,15 +283,14 @@
         </div>
         <div class="sec-head"><h4>주소로 연결 (피클 등)</h4></div>
         <div class="set-card">
-          <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></span>
+          <div class="set-row" id="aiFeedRow"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></span>
             <div class="set-text"><b>AI 앱용 주소</b><span class="set-sub" id="aiFeedSub">일정 읽기 · 쓰기</span></div>
             <div class="set-actions">
-              <button class="btn sm" id="btnAiShow" hidden>주소 보기</button>
-              <button class="btn sm" id="btnAiKey">주소 만들기</button>
+              <button class="btn sm" id="btnAiKey">주소 만들기</button><span class="key-chev" aria-hidden="true"></span>
             </div>
           </div>
           <div class="set-row stack" id="aiFeedBox" hidden>
-            <div class="cal-url-head"><b>AI 앱용 주소</b><span>다시 볼 수 있어요</span></div>
+            <div class="cal-url-head"><b>AI 앱용 주소</b></div>
             <input type="text" id="aiFeedUrl" class="cal-url" readonly aria-label="AI 앱용 주소" spellcheck="false" autocomplete="off">
             <div class="cal-actions">
               <button class="btn sm primary" id="btnAiCopy">주소 복사</button>
@@ -299,6 +298,7 @@
               <button class="btn sm" id="btnAiRevoke">연결 끊기</button>
             </div>
             <p class="cal-note">AI 앱에 "사용법"을 붙여 넣으면 일정을 읽고 추가 · 수정 · 삭제해요. 주소는 비밀번호예요. 보드 코드는 주지 마세요.</p>
+            <div class="key-foot"><span>주소가 새어 나갔다면</span><button class="btn sm ghost" id="btnAiRenew">새로 만들기</button></div>
           </div>
           <p class="msg pad" id="aiFeedMsg" role="status"></p>
         </div>
@@ -436,23 +436,23 @@
       <section class="set-group" data-tab="push">
         <div class="sec-head"><h4>내 캘린더</h4></div>
         <div class="set-card">
-          <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3.5 6.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM3.5 8.5h13M7 3v3M13 3v3"/></svg></span>
+          <div class="set-row" id="calRow"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3.5 6.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM3.5 8.5h13M7 3v3M13 3v3"/></svg></span>
             <div class="set-text"><b>캘린더 구독 <button type="button" class="info-btn" aria-controls="infoCal" aria-expanded="false" aria-label="캘린더 구독 설명" title="설명">i</button></b><span class="set-sub" id="calSub">구글 · 아이폰 캘린더에 보내요</span></div>
             <div class="set-actions">
-              <button class="btn sm" id="btnCalShow" hidden>주소 보기</button>
-              <button class="btn sm" id="btnCalKey">주소 만들기</button>
+              <button class="btn sm" id="btnCalKey">주소 만들기</button><span class="key-chev" aria-hidden="true"></span>
             </div>
           </div>
           <p class="info-text in-card" id="infoCal" hidden>구독하면 몇 시간마다 저절로 새로 고쳐져요. 이 주소를 아는 사람은 일정을 볼 수 있고, 새로 만들면 이전 주소는 막혀요.</p>
           <div class="set-row stack" id="calBox" hidden>
-            <div class="cal-url-head"><b>구독 주소</b><span>설정에서 언제든 다시 볼 수 있어요</span></div>
+            <div class="cal-url-head"><b>구독 주소</b></div>
             <input type="text" id="calUrl" class="cal-url" readonly aria-label="구독 주소" spellcheck="false" autocomplete="off">
             <div class="cal-actions">
               <button class="btn sm primary" id="btnCalCopy">복사</button>
               <a class="btn sm" id="calGoogle" target="_blank" rel="noopener">구글</a>
               <a class="btn sm" id="calApple">아이폰 · 맥</a>
             </div>
-            <p class="cal-note">이 주소를 아는 사람은 내 일정을 볼 수 있어요(보기만 가능). 비밀번호처럼 다뤄 주세요. AI 앱에 일정 읽기만 맡길 때도 이 주소를 쓰고, 보드 코드는 주지 마세요.</p>
+            <p class="cal-note">이 주소를 아는 사람은 내 일정을 볼 수 있어요(보기만 가능). 비밀번호처럼 다뤄 주세요. AI 앱에 맡길 주소는 설정 → AI 연결에서 따로 만들어요.</p>
+            <div class="key-foot"><span>주소가 새어 나갔다면</span><button class="btn sm ghost" id="btnCalRenew">새로 만들기</button></div>
           </div>
           <p class="msg pad" id="calMsg" role="status"></p>
         </div>
@@ -531,17 +531,17 @@
       <section class="set-group" data-tab="widget">
         <div class="sec-head"><h4>폰 위젯</h4></div>
         <div class="set-card">
-          <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 4.5h4v4h-4zM11.5 4.5h4v4h-4zM4.5 11.5h11v4h-11z"/></svg></span>
+          <div class="set-row" id="widgetRow"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4.5 4.5h4v4h-4zM11.5 4.5h4v4h-4zM4.5 11.5h11v4h-11z"/></svg></span>
             <div class="set-text"><b>위젯 주소 <button type="button" class="info-btn" aria-controls="infoWidget" aria-expanded="false" aria-label="위젯 주소 설명" title="설명">i</button></b><span class="set-sub" id="widgetSub">폰 홈 화면에 넣어요</span></div>
             <div class="set-actions">
-              <button class="btn sm" id="btnWidgetShow" hidden>주소 보기</button>
-              <button class="btn sm" id="btnWidgetKey">주소 만들기</button>
+              <button class="btn sm" id="btnWidgetKey">주소 만들기</button><span class="key-chev" aria-hidden="true"></span>
             </div>
           </div>
           <p class="info-text in-card" id="infoWidget" hidden>이 주소를 아는 사람은 일정과 공부 시간을 볼 수 있어요. 새로 만들면 이전 주소는 막혀요.</p>
-          <div class="set-row indent" id="widgetBox" hidden>
-            <div class="set-text"><b>주소</b><input type="text" id="widgetUrl" class="url-plain" readonly aria-label="위젯 주소"></div>
-            <button class="btn sm primary" id="btnWidgetCopy">복사</button>
+          <div class="set-row stack" id="widgetBox" hidden>
+            <input type="text" id="widgetUrl" class="cal-url" readonly aria-label="위젯 주소" spellcheck="false" autocomplete="off">
+            <div class="cal-actions one"><button class="btn sm primary" id="btnWidgetCopy">주소 복사</button></div>
+            <div class="key-foot"><span>주소가 새어 나갔다면</span><button class="btn sm ghost" id="btnWidgetRenew">새로 만들기</button></div>
           </div>
           <details class="set-more" id="iosMore">
             <summary><span class="sum-text"><b>아이폰</b><span class="set-sub">무료 앱 Scriptable로 넣어요</span></span></summary>
@@ -588,9 +588,14 @@
   
         <div class="sec-head"><h4>노션</h4></div>
         <div class="set-card">
-          <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></span>
-            <div class="set-text"><b>임베드 주소</b><span class="set-sub" id="embedSub">폰 위젯 주소를 먼저 만들어요</span><input type="text" id="embedUrl" class="url-plain" readonly aria-label="노션 임베드 주소" hidden></div>
-            <button class="btn sm primary" id="btnEmbedCopy" disabled>복사</button>
+          <div class="set-row" id="embedRow"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></span>
+            <div class="set-text"><b>임베드 주소</b><span class="set-sub" id="embedSub">폰 위젯 주소를 먼저 만들어요</span></div>
+            <div class="set-actions"><span class="key-chev" aria-hidden="true"></span></div>
+          </div>
+          <div class="set-row stack" id="embedBox" hidden>
+            <input type="text" id="embedUrl" class="cal-url" readonly aria-label="노션 임베드 주소" spellcheck="false" autocomplete="off">
+            <div class="cal-actions one"><button class="btn sm primary" id="btnEmbedCopy">주소 복사</button></div>
+            <p class="cal-note">위젯 주소와 같은 열쇠예요. 위젯 주소를 새로 만들면 이 주소도 바뀌어요.</p>
           </div>
           <div class="set-row" id="embedViewRow" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5zM10 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></span>
             <div class="set-text"><b>보여 줄 것</b></div>
@@ -600,17 +605,17 @@
               <button type="button" role="radio" data-view="record">공부 기록</button>
             </div>
           </div>
-          <div class="set-row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 17a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM10 8v3l2 1.4M8.3 2.8h3.4"/></svg></span>
+          <div class="set-row" id="timerRow"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 17a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM10 8v3l2 1.4M8.3 2.8h3.4"/></svg></span>
             <div class="set-text"><b>타이머 주소 <button type="button" class="info-btn" aria-controls="infoTimer" aria-expanded="false" aria-label="타이머 주소 설명" title="설명">i</button></b><span class="set-sub" id="timerSub">노션에서 타이머를 켜고 꺼요</span></div>
             <div class="set-actions">
-              <button class="btn sm" id="btnTimerShow" hidden>주소 보기</button>
-              <button class="btn sm" id="btnTimerKey">주소 만들기</button>
+              <button class="btn sm" id="btnTimerKey">주소 만들기</button><span class="key-chev" aria-hidden="true"></span>
             </div>
           </div>
           <p class="info-text in-card" id="infoTimer" hidden>위 주소들과 달리 이 주소를 아는 사람은 타이머를 켜고 끄고 공부 기록을 남길 수 있어요. 노션 페이지를 다른 사람과 공유할 때 조심하세요. 새로 만들면 이전 주소는 막혀요.</p>
-          <div class="set-row indent" id="timerBox" hidden>
-            <div class="set-text"><b>주소</b><input type="text" id="timerUrl" class="url-plain" readonly aria-label="노션 타이머 주소"></div>
-            <button class="btn sm primary" id="btnTimerCopy">복사</button>
+          <div class="set-row stack" id="timerBox" hidden>
+            <input type="text" id="timerUrl" class="cal-url" readonly aria-label="노션 타이머 주소" spellcheck="false" autocomplete="off">
+            <div class="cal-actions one"><button class="btn sm primary" id="btnTimerCopy">주소 복사</button></div>
+            <div class="key-foot"><span>주소가 새어 나갔다면</span><button class="btn sm ghost" id="btnTimerRenew">새로 만들기</button></div>
           </div>
         </div>
         <p class="msg pad" id="widgetMsg" role="status"></p>

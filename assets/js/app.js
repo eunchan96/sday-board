@@ -1041,13 +1041,39 @@ const confirmNewKey = (exists, what, message = '이전 주소는 더 이상 쓸 
   message,
   confirmText: '새로 만들기', danger: true,
 });
-let calExists = false;
+// 주소 줄: 만든 주소를 볼 수 있으면 줄 전체가 펼치는 버튼(꺾쇠), 없으면 "주소 만들기", 예전에 만들어 볼 수 없으면 "새로 만들기" 버튼
+function setKeyOpen(rowSel, boxSel, open) {
+  const row = $(rowSel);
+  $(boxSel).hidden = !open;
+  row.classList.toggle('is-open', open);
+  if (row.classList.contains('key-able')) row.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function paintKeyRow(rowSel, boxSel, keySel, { exists, viewable }) {
+  const row = $(rowSel), able = exists && viewable;
+  row.classList.toggle('key-able', able);
+  if (able) { row.setAttribute('role', 'button'); row.tabIndex = 0; } else { row.removeAttribute('role'); row.removeAttribute('tabindex'); row.removeAttribute('aria-expanded'); }
+  setKeyOpen(rowSel, boxSel, false);
+  if (keySel) { $(keySel).hidden = able; $(keySel).textContent = exists ? '새로 만들기' : '주소 만들기'; }
+}
+function initKeyRow(rowSel, boxSel) {
+  const row = $(rowSel);
+  const toggle = () => { if (row.classList.contains('key-able')) setKeyOpen(rowSel, boxSel, $(boxSel).hidden); };
+  row.addEventListener('click', e => { if (!e.target.closest('button, a')) toggle(); });
+  row.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === row) { e.preventDefault(); toggle(); } });
+}
+const setBusy = (sels, on) => sels.forEach(sel => { $(sel).disabled = on; });
+const keySub = (exists, viewable, empty) => (!exists ? empty : viewable ? '만든 주소가 있어요' : '예전 주소라 볼 수 없어요');
+
+let calExists = false, calViewable = false;
 async function loadCalendar() {
-  $('#calBox').hidden = true; $('#calMsg').textContent = ''; $('#btnCalShow').textContent = '주소 보기';
+  $('#calMsg').textContent = '';
   try { calExists = !!(await api.calendarStatus(state.code)); } catch { calExists = false; }
-  $('#calSub').textContent = calExists ? '만든 주소가 있어요' : '구글 · 아이폰 캘린더에 보내요';
-  $('#btnCalKey').textContent = calExists ? '새로 만들기' : '주소 만들기';
-  $('#btnCalShow').hidden = !calExists;
+  let key = null;
+  if (calExists) { try { key = await api.calendarShow(state.code); } catch { /* 못 보는 것으로 */ } }
+  calViewable = !!key;
+  if (key) fillCalendarBox(key);
+  paintKeyRow('#calRow', '#calBox', '#btnCalKey', { exists: calExists, viewable: calViewable });
+  $('#calSub').textContent = keySub(calExists, calViewable, '구글 · 아이폰 캘린더에 보내요');
 }
 function fillCalendarBox(key) {
   const url = `${CALENDAR_FEED_URL}?k=${key}`;
@@ -1055,54 +1081,38 @@ function fillCalendarBox(key) {
   $('#calUrl').value = url;
   $('#calGoogle').href = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
   $('#calApple').href = webcal;
-  $('#calBox').hidden = false;
-}
-// 만들어 둔 주소 다시 보기 (다른 기기에서도 보드 코드로 볼 수 있음. 이 기능 전에 만든 주소는 원문이 없어 못 봄)
-async function showCalendarKey() {
-  const msg = $('#calMsg');
-  if (!$('#calBox').hidden) { $('#calBox').hidden = true; $('#btnCalShow').textContent = '주소 보기'; return; }
-  msg.className = 'msg'; msg.textContent = '';
-  try {
-    const key = await api.calendarShow(state.code);
-    if (!key) { msg.textContent = '예전에 만든 주소라 다시 볼 수 없어요. 새로 만들면 그때부터 언제든 다시 볼 수 있어요 (이전 주소는 막혀요).'; return; }
-    fillCalendarBox(key);
-    $('#btnCalShow').textContent = '숨기기';
-  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
 }
 async function makeCalendarKey() {
-  const btn = $('#btnCalKey'), msg = $('#calMsg');
+  const msg = $('#calMsg'), btns = ['#btnCalKey', '#btnCalRenew'];
   if (!(await confirmNewKey(calExists, '구독 주소', '이전 주소는 더 이상 쓸 수 없어요. 이미 구독한 구글 · 아이폰 캘린더는 새 주소로 다시 구독해야 해요. (AI 앱용 주소는 따로라 그대로예요)'))) return;
-  btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+  setBusy(btns, true); msg.className = 'msg'; msg.textContent = '';
   try {
-    const key = await api.calendarKey(state.code);
-    fillCalendarBox(key);
-    calExists = true;
-    btn.textContent = '새로 만들기';
-    $('#btnCalShow').hidden = false; $('#btnCalShow').textContent = '숨기기';
-    $('#calSub').textContent = '구독하면 몇 시간마다 저절로 새로 고쳐져요';
+    fillCalendarBox(await api.calendarKey(state.code));
+    calExists = calViewable = true;
+    paintKeyRow('#calRow', '#calBox', '#btnCalKey', { exists: true, viewable: true });
+    setKeyOpen('#calRow', '#calBox', true);
+    $('#calSub').textContent = keySub(true, true);
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
-  finally { btn.disabled = false; }
+  finally { setBusy(btns, false); }
 }
 
 /* ───── AI 앱용 읽기 주소 (피클 등): 캘린더 구독과 따로 만들고 끊는다 ───── */
-let aiFeedExists = false;
+let aiFeedExists = false, aiFeedViewable = false;
 const AI_FEED_SUB = '일정 읽기 · 쓰기';
 function paintAiFeed() {
-  $('#btnAiKey').textContent = aiFeedExists ? '새로 만들기' : '주소 만들기';
-  $('#btnAiShow').hidden = !aiFeedExists;
-  $('#btnAiShow').textContent = $('#aiFeedBox').hidden ? '주소 보기' : '숨기기';
-  $('#aiFeedSub').textContent = aiFeedExists ? '만든 주소가 있어요' : AI_FEED_SUB;
+  paintKeyRow('#aiFeedRow', '#aiFeedBox', '#btnAiKey', { exists: aiFeedExists, viewable: aiFeedViewable });
+  $('#aiFeedSub').textContent = keySub(aiFeedExists, aiFeedViewable, AI_FEED_SUB);
 }
 async function loadAiFeed() {
-  $('#aiFeedBox').hidden = true; $('#aiFeedMsg').textContent = '';
+  $('#aiFeedMsg').textContent = '';
   try { aiFeedExists = !!(await api.aiKeyStatus(state.code)); } catch { aiFeedExists = false; }
+  let key = null;
+  if (aiFeedExists) { try { key = await api.aiKeyShow(state.code); } catch { /* 못 보는 것으로 */ } }
+  aiFeedViewable = !!key;
+  if (key) fillAiBox(key);
   paintAiFeed();
 }
-function fillAiBox(key) {
-  $('#aiFeedUrl').value = `${AI_TASKS_URL}?k=${key}`;
-  $('#aiFeedBox').hidden = false;
-  paintAiFeed();
-}
+function fillAiBox(key) { $('#aiFeedUrl').value = `${AI_TASKS_URL}?k=${key}`; }
 // AI 앱에 붙여 넣는 사용법 (주소에 열쇠가 들어 있어 복사할 때만 만든다)
 function aiGuideText(url) {
   return [
@@ -1123,24 +1133,15 @@ function aiGuideText(url) {
   ].join('\n');
 }
 async function makeAiKey() {
-  const btn = $('#btnAiKey'), msg = $('#aiFeedMsg');
+  const msg = $('#aiFeedMsg'), btns = ['#btnAiKey', '#btnAiRenew'];
   if (!(await confirmNewKey(aiFeedExists, 'AI 앱용 주소', '이전 주소는 더 이상 쓸 수 없어요. AI 앱에 넣어 둔 주소를 새 주소로 바꿔야 해요. (캘린더 구독 주소는 따로라 그대로예요)'))) return;
-  btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+  setBusy(btns, true); msg.className = 'msg'; msg.textContent = '';
   try {
     fillAiBox(await api.aiKey(state.code));
-    aiFeedExists = true; paintAiFeed();
+    aiFeedExists = aiFeedViewable = true; paintAiFeed();
+    setKeyOpen('#aiFeedRow', '#aiFeedBox', true);
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
-  finally { btn.disabled = false; }
-}
-async function showAiKey() {
-  const msg = $('#aiFeedMsg');
-  if (!$('#aiFeedBox').hidden) { $('#aiFeedBox').hidden = true; paintAiFeed(); return; }
-  msg.className = 'msg'; msg.textContent = '';
-  try {
-    const key = await api.aiKeyShow(state.code);
-    if (!key) { msg.textContent = '주소를 불러오지 못했어요. 새로 만들어 주세요 (이전 주소는 막혀요).'; return; }
-    fillAiBox(key);
-  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+  finally { setBusy(btns, false); }
 }
 async function revokeAiKey() {
   const msg = $('#aiFeedMsg');
@@ -1150,7 +1151,7 @@ async function revokeAiKey() {
   }))) return;
   try {
     await api.aiKeyRevoke(state.code);
-    aiFeedExists = false; $('#aiFeedBox').hidden = true; paintAiFeed();
+    aiFeedExists = aiFeedViewable = false; paintAiFeed();
     toast('AI 앱용 주소 연결을 끊었어요');
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
 }
@@ -1184,84 +1185,79 @@ function paintFeedbackDots(n) {
 
 /* ───── 폰 위젯 ───── */
 // 위젯 주소는 열쇠 원본을 저장하지 않아서(해시만) 만든 직후에만 보여 준다. 이 기기에는 복사용으로 기억
-let widgetExists = false, embedKey = null, embedView = '';
+let widgetExists = false, widgetUrl = null, timerExists = false, timerUrl = null, embedKey = null, embedView = '';
+const WIDGET_LOCAL = 'ddayboard.widgetUrl';
+const TIMER_LOCAL = 'ddayboard.timerEmbedUrl';
+const timerEmbedUrl = key => new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href;
 function paintEmbed() {
   const ok = !!embedKey;
-  $('#embedUrl').hidden = !ok; $('#embedViewRow').hidden = !ok; $('#btnEmbedCopy').disabled = !ok;
-  $('#embedSub').hidden = ok;
+  $('#embedViewRow').hidden = !ok;
+  paintKeyRow('#embedRow', '#embedBox', null, { exists: ok, viewable: ok });
+  $('#embedSub').textContent = ok ? '노션 페이지에 붙여 넣어요' : '폰 위젯 주소를 먼저 만들어요';
   $('#embedUrl').value = ok ? new URL(`embed?key=${encodeURIComponent(embedKey)}${embedView ? `&view=${embedView}` : ''}`, location.href).href : '';
   $$('#embedView button').forEach(b => b.setAttribute('aria-checked', b.dataset.view === embedView ? 'true' : 'false'));
 }
-const WIDGET_LOCAL = 'ddayboard.widgetUrl';
+// 서버에 보관한 열쇠로 주소를 만든다 (다른 기기에서 바꿨어도 최신 값). 이 기능 전에 만든 주소는 서버에 없어서 이 기기에 저장된 것을 쓴다
 async function loadWidget() {
   $('#widgetMsg').textContent = '';
   try { widgetExists = !!(await api.widgetStatus(state.code)); } catch { widgetExists = false; }
-  const saved = widgetExists ? storage.get(WIDGET_LOCAL) : null;
-  $('#widgetBox').hidden = !saved;
-  if (saved) $('#widgetUrl').value = saved;
-  for (const b of $('#iosCopy').querySelectorAll('button')) b.disabled = !saved;
+  widgetUrl = null;
+  if (widgetExists) {
+    let key = null;
+    try { key = await api.widgetShow(state.code); } catch { /* 이 기기에 저장된 주소로 */ }
+    widgetUrl = key ? `${WIDGET_URL}?k=${key}` : storage.get(WIDGET_LOCAL);
+    if (key) storage.set(WIDGET_LOCAL, widgetUrl);
+  }
+  $('#widgetUrl').value = widgetUrl || '';
+  paintKeyRow('#widgetRow', '#widgetBox', '#btnWidgetKey', { exists: widgetExists, viewable: !!widgetUrl });
+  for (const b of $('#iosCopy').querySelectorAll('button')) b.disabled = !widgetUrl;
+  $('#widgetSub').textContent = keySub(widgetExists, !!widgetUrl, '폰 홈 화면에 넣어요');
   // 노션 임베드 주소: 위젯 열쇠를 그대로 쓰는 읽기 전용 화면 (보여 줄 것은 칩으로 고름)
-  embedKey = saved ? new URL(saved).searchParams.get('k') : null;
+  embedKey = widgetUrl ? new URL(widgetUrl).searchParams.get('k') : null;
   paintEmbed();
-  $('#widgetSub').hidden = !!saved;
-  $('#widgetSub').textContent = widgetExists ? '이 기기에는 주소가 없어요' : '폰 홈 화면에 넣어요';
-  $('#btnWidgetShow').hidden = !widgetExists || !!saved;       // 다른 기기에서 만들었으면 서버에서 다시 가져옴
-  $('#btnWidgetKey').textContent = widgetExists ? '새로 만들기' : '주소 만들기';
   // 노션 타이머 주소: 켜고 끌 수 있는 별도 열쇠 (위젯 열쇠와 따로)
   try { timerExists = !!(await api.timerKeyStatus(state.code)); } catch { timerExists = false; }
-  const tsaved = timerExists ? storage.get(TIMER_LOCAL) : null;
-  $('#timerBox').hidden = !tsaved;
-  if (tsaved) $('#timerUrl').value = tsaved;
-  $('#timerSub').hidden = !!tsaved;
-  $('#timerSub').textContent = timerExists ? '이 기기에는 주소가 없어요' : '노션에서 타이머를 켜고 꺼요';
-  $('#btnTimerShow').hidden = !timerExists || !!tsaved;
-  $('#btnTimerKey').textContent = timerExists ? '새로 만들기' : '주소 만들기';
-}
-let timerExists = false;
-const TIMER_LOCAL = 'ddayboard.timerEmbedUrl';
-// 다른 기기에서 만든 주소를 서버에서 다시 가져옴 (이 기능 전에 만든 주소는 원문이 없어 새로 만들어야 함)
-async function showKey(kind) {
-  const widget = kind === 'widget', msg = $('#widgetMsg');
-  msg.className = 'msg'; msg.textContent = '';
-  try {
-    const key = await (widget ? api.widgetShow(state.code) : api.timerShow(state.code));
-    if (!key) { msg.textContent = '예전에 만든 주소라 다시 볼 수 없어요. 새로 만들면 그때부터 볼 수 있어요 (이전 주소는 막혀요).'; return; }
-    if (widget) storage.set(WIDGET_LOCAL, `${WIDGET_URL}?k=${key}`);
-    else storage.set(TIMER_LOCAL, new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href);
-    await loadWidget();
-  } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+  timerUrl = null;
+  if (timerExists) {
+    let key = null;
+    try { key = await api.timerShow(state.code); } catch { /* 이 기기에 저장된 주소로 */ }
+    timerUrl = key ? timerEmbedUrl(key) : storage.get(TIMER_LOCAL);
+    if (key) storage.set(TIMER_LOCAL, timerUrl);
+  }
+  $('#timerUrl').value = timerUrl || '';
+  paintKeyRow('#timerRow', '#timerBox', '#btnTimerKey', { exists: timerExists, viewable: !!timerUrl });
+  $('#timerSub').textContent = keySub(timerExists, !!timerUrl, '노션에서 타이머를 켜고 꺼요');
 }
 async function makeTimerKey() {
-  const btn = $('#btnTimerKey'), msg = $('#widgetMsg');
+  const msg = $('#widgetMsg'), btns = ['#btnTimerKey', '#btnTimerRenew'];
   if (!(await confirmNewKey(timerExists, '타이머 주소'))) return;
-  btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+  setBusy(btns, true); msg.className = 'msg'; msg.textContent = '';
   try {
-    const key = await api.timerKey(state.code);
-    storage.set(TIMER_LOCAL, new URL(`embed?view=timer&key=${encodeURIComponent(key)}`, location.href).href);
+    storage.set(TIMER_LOCAL, timerEmbedUrl(await api.timerKey(state.code)));
     await loadWidget();
+    setKeyOpen('#timerRow', '#timerBox', true);
     msg.className = 'msg ok'; msg.textContent = '타이머 주소를 만들었어요';
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
-  finally { btn.disabled = false; }
+  finally { setBusy(btns, false); }
 }
 async function makeWidgetKey() {
-  const btn = $('#btnWidgetKey'), msg = $('#widgetMsg');
+  const msg = $('#widgetMsg'), btns = ['#btnWidgetKey', '#btnWidgetRenew'];
   if (!(await confirmNewKey(widgetExists, '위젯 주소'))) return;
-  btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+  setBusy(btns, true); msg.className = 'msg'; msg.textContent = '';
   try {
-    const url = `${WIDGET_URL}?k=${await api.widgetKey(state.code)}`;
-    storage.set(WIDGET_LOCAL, url);
-    widgetExists = true;
+    storage.set(WIDGET_LOCAL, `${WIDGET_URL}?k=${await api.widgetKey(state.code)}`);
     await loadWidget();
+    setKeyOpen('#widgetRow', '#widgetBox', true);
     msg.className = 'msg ok'; msg.textContent = '주소를 만들었어요';
   } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
-  finally { btn.disabled = false; }
+  finally { setBusy(btns, false); }
 }
 // 아이폰 Scriptable 스크립트: 주소를 넣은 채로 복사
 async function copyIosScript(kind, name) {
   const msg = $('#widgetMsg');
   try {
     const src = await (await fetch('widgets/ios/S-DAY.js', { cache: 'no-store' })).text();
-    const code = src.replace("'__WIDGET_URL__'", JSON.stringify($('#widgetUrl').value).replace(/"/g, "'"))
+    const code = src.replace("'__WIDGET_URL__'", JSON.stringify(widgetUrl || '').replace(/"/g, "'"))
       .replace("'__KIND__'", `'${kind}'`)
       .replace("'__OPACITY__'", `'${$('#iosOpacity').value}'`)
       .replace("'__THEME__'", `'${$('#iosTheme').value}'`);
@@ -2137,9 +2133,10 @@ function bind() {
   $('#btnNotices').addEventListener('click', openNotices);
   $('#noticesClose').addEventListener('click', () => $('#noticesDialog').close());
   $('#btnCalKey').addEventListener('click', makeCalendarKey);
-  $('#btnCalShow').addEventListener('click', showCalendarKey);
+  $('#btnCalRenew').addEventListener('click', makeCalendarKey);
   $('#btnAiKey').addEventListener('click', makeAiKey);
-  $('#btnAiShow').addEventListener('click', showAiKey);
+  $('#btnAiRenew').addEventListener('click', makeAiKey);
+  for (const [row, box] of [['#calRow', '#calBox'], ['#aiFeedRow', '#aiFeedBox'], ['#widgetRow', '#widgetBox'], ['#embedRow', '#embedBox'], ['#timerRow', '#timerBox']]) initKeyRow(row, box);
   $('#btnAiRevoke').addEventListener('click', revokeAiKey);
   $('#btnAiGuide').addEventListener('click', () => copyPlain(aiGuideText($('#aiFeedUrl').value), 'AI 앱에 붙여 넣을 사용법을 복사했어요'));
   $('#aiFeedUrl').addEventListener('focus', e => e.target.select());
@@ -2147,8 +2144,9 @@ function bind() {
   $('#calUrl').addEventListener('focus', e => e.target.select());   // 누르면 전체 선택 (길어서 잘려 보이므로)
   $('#btnCalCopy').addEventListener('click', () => copyText($('#calUrl').value, $('#calUrl'), $('#calMsg'), $('#btnCalCopy')));
   $('#btnWidgetKey').addEventListener('click', makeWidgetKey);
-  $('#btnWidgetShow').addEventListener('click', () => showKey('widget'));
-  $('#btnTimerShow').addEventListener('click', () => showKey('timer'));
+  $('#btnWidgetRenew').addEventListener('click', makeWidgetKey);
+  $('#btnTimerRenew').addEventListener('click', makeTimerKey);
+  for (const id of ['widgetUrl', 'embedUrl', 'timerUrl']) $(`#${id}`).addEventListener('focus', e => e.target.select());
   $('#btnTimerKey').addEventListener('click', makeTimerKey);
   $$('#embedView button').forEach(b => b.addEventListener('click', () => { embedView = b.dataset.view; paintEmbed(); }));
   $('#btnTimerCopy').addEventListener('click', () => copyText($('#timerUrl').value, $('#timerUrl'), $('#widgetMsg'), $('#btnTimerCopy')));
