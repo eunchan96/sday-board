@@ -3097,3 +3097,14 @@ body[data-screen="settings"] .topbar .semester, body[data-screen="settings"] .to
 .cal-actions.two { grid-template-columns: 1fr 1fr; }
 .cal-actions.one { grid-template-columns: 1fr; }
 .cal-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--pencil); }
+
+/* ───── 주소 줄: 만든 주소가 있으면 줄 전체를 눌러 펼치고(오른쪽 꺾쇠), 버튼은 만들기 전에만 ───── */
+.key-chev { display: none; flex-shrink: 0; width: 16px; height: 16px; background: currentColor; opacity: 0.55; transition: transform 150ms;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 8l4.5 4.5L14.5 8' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 8l4.5 4.5L14.5 8' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.set-row.key-able { cursor: pointer; }
+.set-row.key-able .key-chev { display: block; }
+.set-row.key-able.is-open .key-chev { transform: rotate(180deg); }
+.set-row.key-able:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; border-radius: 12px; }
+.key-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.key-foot span { font-size: 12.5px; color: var(--pencil); }
